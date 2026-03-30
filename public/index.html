@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Analyzer | 契約を、科学する。</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary:  #0066FF;
+      --accent:   #00D4FF;
+      --dark-bg:  #0A0F1E;
+      --card-bg:  #111827;
+      --surface:  #1E293B;
+      --text:     #FFFFFF;
+      --text-sub: #94A3B8;
+      --success:  #10B981;
+      --warning:  #F59E0B;
+      --danger:   #EF4444;
+      --border:   rgba(255,255,255,0.07);
+    }
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body {
+      font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+      background-color:var(--dark-bg); color:var(--text); min-height:100vh;
+      background-image:
+        radial-gradient(ellipse 90% 70% at 15% 5%,  rgba(0,102,255,.13) 0%,transparent 55%),
+        radial-gradient(ellipse 60% 50% at 85% 85%, rgba(0,212,255,.08) 0%,transparent 55%);
+      background-attachment:fixed;
+    }
+    body::before {
+      content:''; position:fixed; inset:0;
+      background-image:
+        linear-gradient(rgba(0,102,255,.022) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(0,102,255,.022) 1px,transparent 1px);
+      background-size:44px 44px; pointer-events:none; z-index:0;
+    }
+
+    /* ══════════════════════════════════════════════
+       LOGIN SCREEN
+    ══════════════════════════════════════════════ */
+    #loginScreen {
+      position:fixed; inset:0; z-index:500;
+      display:flex; align-items:center; justify-content:center;
+      background-color:var(--dark-bg);
+      background-image:
+        radial-gradient(ellipse 90% 70% at 15% 5%,  rgba(0,102,255,.13) 0%,transparent 55%),
+        radial-gradient(ellipse 60% 50% at 85% 85%, rgba(0,212,255,.08) 0%,transparent 55%);
+    }
+    #loginScreen.hidden { display:none; }
+    .login-box {
+      position:relative; z-index:1;
+      width:100%; max-width:380px; margin:20px;
+      background:rgba(17,24,39,.92); border:1px solid var(--border);
+      border-radius:20px; padding:40px 36px;
+      backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      box-shadow:0 8px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.04);
+      animation:fadeIn .35s ease-out;
+    }
+    .login-logo {
+      display:inline-flex; align-items:center; gap:7px;
+      font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+      color:var(--accent); background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.2);
+      border-radius:100px; padding:5px 14px; margin-bottom:20px;
+    }
+    .login-logo::before { content:''; width:6px; height:6px; background:var(--accent); border-radius:50%; box-shadow:0 0 8px var(--accent); }
+    .login-title {
+      font-size:26px; font-weight:800; letter-spacing:-.03em;
+      background:linear-gradient(125deg,#fff 20%,var(--accent) 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      margin-bottom:6px;
+    }
+    .login-sub { font-size:13px; color:var(--text-sub); margin-bottom:28px; }
+    .login-label { display:block; font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--text-sub); margin-bottom:8px; }
+    .login-input {
+      width:100%; padding:13px 16px;
+      background:var(--surface); border:1px solid var(--border); border-radius:10px;
+      color:var(--text); font-family:'Inter',sans-serif; font-size:15px;
+      outline:none; transition:border-color .2s,box-shadow .2s; margin-bottom:16px;
+    }
+    .login-input:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,102,255,.15); }
+    .login-input::placeholder { color:rgba(148,163,184,.4); }
+    .btn-login {
+      width:100%; padding:14px;
+      background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);
+      border:none; border-radius:12px; color:#fff;
+      font-family:'Inter',sans-serif; font-size:15px; font-weight:700;
+      cursor:pointer; transition:transform .2s,box-shadow .2s;
+      box-shadow:0 4px 22px rgba(0,102,255,.45);
+    }
+    .btn-login:hover { transform:translateY(-2px); box-shadow:0 10px 36px rgba(0,102,255,.6); }
+    .btn-login:active { transform:translateY(0); }
+    .btn-login:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+    .login-error {
+      display:none; margin-top:12px;
+      background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.25);
+      border-radius:8px; padding:10px 14px;
+      font-size:13px; color:#FCA5A5; text-align:center;
+    }
+    .login-error.show { display:block; }
+
+    /* ══════════════════════════════════════════════
+       MAIN APP
+    ══════════════════════════════════════════════ */
+    #mainApp { display:none; }
+    #mainApp.show { display:block; }
+
+    .container { position:relative; z-index:1; max-width:680px; margin:0 auto; padding:0 20px 80px; }
+
+    /* ── Header ── */
+    header { padding:40px 0 32px; text-align:center; position:relative; }
+    .logo-pill {
+      display:inline-flex; align-items:center; gap:7px;
+      font-size:11px; font-weight:700; letter-spacing:.18em; text-transform:uppercase;
+      color:var(--accent); background:rgba(0,212,255,.08); border:1px solid rgba(0,212,255,.2);
+      border-radius:100px; padding:5px 14px; margin-bottom:16px;
+    }
+    .logo-pill::before { content:''; width:6px; height:6px; background:var(--accent); border-radius:50%; box-shadow:0 0 8px var(--accent); }
+    header h1 {
+      font-size:clamp(26px,5vw,36px); font-weight:800; letter-spacing:-.03em;
+      background:linear-gradient(125deg,#fff 20%,var(--accent) 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      margin-bottom:8px; line-height:1.1;
+    }
+    .tagline { font-size:14px; font-weight:600; color:var(--text-sub); letter-spacing:.04em; }
+    .header-btns {
+      position:absolute; top:40px; right:0;
+      display:flex; gap:8px; align-items:center;
+    }
+    .btn-history {
+      background:rgba(255,255,255,.06); border:1px solid var(--border);
+      border-radius:10px; padding:8px 14px; color:var(--text-sub);
+      font-size:13px; font-weight:600; cursor:pointer;
+      transition:all .2s; display:flex; align-items:center; gap:6px;
+    }
+    .btn-history:hover { border-color:rgba(0,102,255,.4); color:var(--text); }
+    .history-badge {
+      background:var(--primary); color:#fff; font-size:10px; font-weight:800;
+      width:18px; height:18px; border-radius:50%; display:none;
+      align-items:center; justify-content:center;
+    }
+    .history-badge.show { display:flex; }
+    .btn-logout {
+      background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.2);
+      border-radius:10px; padding:8px 14px; color:rgba(252,165,165,.8);
+      font-size:13px; font-weight:600; cursor:pointer; transition:all .2s;
+    }
+    .btn-logout:hover { background:rgba(239,68,68,.18); border-color:rgba(239,68,68,.4); color:#FCA5A5; }
+
+    /* ── Card ── */
+    .card {
+      background:rgba(17,24,39,.82); border:1px solid var(--border); border-radius:16px;
+      padding:24px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+      box-shadow:0 2px 20px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.03);
+      transition:border-color .25s,box-shadow .25s;
+    }
+    .card:hover { border-color:rgba(0,102,255,.2); box-shadow:0 4px 30px rgba(0,0,0,.45),0 0 24px rgba(0,102,255,.07); }
+
+    /* ── Form ── */
+    .form-section { margin-bottom:28px; }
+    .card-heading { font-size:17px; font-weight:700; letter-spacing:-.01em; margin-bottom:4px; }
+    .card-sub { font-size:13px; color:var(--text-sub); margin-bottom:22px; }
+    .form-group { margin-bottom:18px; }
+    .form-label { display:block; font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--text-sub); margin-bottom:7px; }
+    .form-label .label-opt { font-weight:400; color:rgba(148,163,184,.5); margin-left:6px; text-transform:none; letter-spacing:0; font-size:10px; }
+    .input-field {
+      background:var(--surface); border:1px solid var(--border); border-radius:10px;
+      padding:11px 14px; color:var(--text); font-family:'Inter',sans-serif; font-size:14px;
+      outline:none; transition:border-color .2s,box-shadow .2s;
+    }
+    .input-field::placeholder { color:rgba(148,163,184,.4); }
+    .input-field:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,102,255,.15); }
+    #customerName { width:100%; padding:12px 14px; font-size:15px; }
+    .date-row { display:grid; grid-template-columns:2fr 1.4fr 1.4fr; gap:8px; }
+    .sel-wrap { position:relative; }
+    .sel-wrap::after { content:'▾'; position:absolute; right:12px; top:50%; transform:translateY(-50%); color:var(--text-sub); font-size:11px; pointer-events:none; }
+    select {
+      width:100%; appearance:none; -webkit-appearance:none;
+      background:var(--surface); border:1px solid var(--border); border-radius:10px;
+      padding:12px 34px 12px 14px; color:var(--text);
+      font-family:'Inter',sans-serif; font-size:14px; outline:none; cursor:pointer;
+      transition:border-color .2s,box-shadow .2s;
+    }
+    select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(0,102,255,.15); }
+    select option { background:var(--card-bg); color:var(--text); }
+    select optgroup { color:var(--text-sub); font-size:12px; }
+    .form-divider { height:1px; background:linear-gradient(90deg,transparent,var(--border),transparent); margin:22px 0; }
+    .form-section-title { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--primary); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+    .form-section-title::before { content:''; flex:1; height:1px; background:rgba(0,102,255,.2); }
+    .form-section-title::after  { content:''; flex:1; height:1px; background:rgba(0,102,255,.2); }
+
+    /* ── Analyze button ── */
+    .btn-analyze {
+      width:100%; padding:16px; margin-top:4px;
+      background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);
+      border:none; border-radius:12px; color:#fff;
+      font-family:'Inter',sans-serif; font-size:16px; font-weight:700; letter-spacing:.02em;
+      cursor:pointer; transition:transform .2s,box-shadow .2s;
+      box-shadow:0 4px 22px rgba(0,102,255,.45);
+      position:relative; overflow:hidden;
+    }
+    .btn-analyze::after { content:''; position:absolute; top:0; left:-110%; width:110%; height:100%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent); transition:left .55s; }
+    .btn-analyze:hover { transform:translateY(-2px); box-shadow:0 10px 36px rgba(0,102,255,.6),0 0 60px rgba(0,212,255,.18); }
+    .btn-analyze:hover::after { left:110%; }
+    .btn-analyze:active { transform:translateY(0); }
+    .btn-analyze:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+
+    /* ── Error toast ── */
+    .error-toast { display:none; gap:10px; align-items:flex-start; background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.25); border-radius:10px; padding:12px 14px; font-size:13px; color:#FCA5A5; margin-top:12px; animation:fadeIn .25s; }
+    .error-toast.show { display:flex; }
+    .error-msg { flex:1; }
+    .btn-retry { background:rgba(239,68,68,.2); border:1px solid rgba(239,68,68,.3); border-radius:8px; padding:4px 12px; color:#FCA5A5; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap; transition:background .2s; }
+    .btn-retry:hover { background:rgba(239,68,68,.35); }
+
+    /* ── Loading ── */
+    #loadingOverlay { display:none; position:fixed; inset:0; background:rgba(10,15,30,.88); backdrop-filter:blur(6px); z-index:200; align-items:center; justify-content:center; flex-direction:column; gap:20px; }
+    #loadingOverlay.show { display:flex; }
+    .spinner { width:54px; height:54px; border:3px solid rgba(0,102,255,.18); border-top-color:var(--accent); border-radius:50%; animation:spin .75s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .loading-msg { font-size:14px; font-weight:600; color:var(--text-sub); animation:blink 1.6s ease-in-out infinite; }
+    @keyframes blink { 0%,100%{opacity:.5} 50%{opacity:1} }
+
+    /* ── Results ── */
+    #resultsSection { display:none; }
+    #resultsSection.show { display:block; animation:slideDown .4s ease-out; }
+    @keyframes slideDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
+
+    /* ── Animal hero ── */
+    .animal-hero { text-align:center; padding:40px 24px 32px; margin-bottom:16px; position:relative; overflow:hidden; }
+    .animal-hero::before { content:''; position:absolute; top:-60%; left:50%; transform:translateX(-50%); width:360px; height:360px; background:radial-gradient(circle,rgba(0,102,255,.18) 0%,transparent 65%); pointer-events:none; }
+    .animal-glow { width:104px; height:104px; border-radius:50%; background:radial-gradient(circle,rgba(0,102,255,.3) 0%,rgba(0,212,255,.1) 100%); display:flex; align-items:center; justify-content:center; font-size:54px; margin:0 auto 18px; box-shadow:0 0 40px rgba(0,102,255,.45),0 0 80px rgba(0,212,255,.18); animation:heroGlow 3s ease-in-out infinite; }
+    @keyframes heroGlow { 0%,100%{box-shadow:0 0 40px rgba(0,102,255,.45),0 0 80px rgba(0,212,255,.18)} 50%{box-shadow:0 0 60px rgba(0,102,255,.65),0 0 120px rgba(0,212,255,.3)} }
+    .hero-customer { font-size:13px; color:var(--text-sub); margin-bottom:2px; }
+    .hero-animal   { font-size:26px; font-weight:800; letter-spacing:-.025em; margin-bottom:4px; }
+    .hero-subtype  { font-size:13px; color:var(--text-sub); margin-bottom:16px; }
+    .mbti-row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:8px; }
+    .mbti-pill { padding:5px 18px; border-radius:100px; font-size:13px; font-weight:700; letter-spacing:.06em; color:var(--accent); background:linear-gradient(var(--card-bg),var(--card-bg)) padding-box,linear-gradient(135deg,var(--primary),var(--accent)) border-box; border:1px solid transparent; }
+    .mbti-trait { font-size:12px; color:rgba(148,163,184,.6); }
+
+    /* ── Meta badges ── */
+    .meta-badges { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+    .meta-badge { padding:6px 14px; border-radius:100px; font-size:12px; font-weight:700; display:inline-flex; align-items:center; gap:6px; }
+    .meta-badge.age-older  { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.3); color:#34D399; }
+    .meta-badge.age-younger{ background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.3); color:#FCD34D; }
+    .meta-badge.age-same   { background:rgba(0,102,255,.12); border:1px solid rgba(0,102,255,.3); color:#60A5FA; }
+    .meta-badge.mbti-skip  { background:rgba(148,163,184,.08); border:1px solid rgba(148,163,184,.2); color:var(--text-sub); }
+
+    /* ── Analysis cards ── */
+    .analysis-stack { display:flex; flex-direction:column; gap:14px; margin-bottom:20px; }
+    .a-card { animation:fadeUp .38s ease-out both; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+    .a-card-head { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    .a-icon  { font-size:20px; }
+    .a-title { font-size:13px; font-weight:700; color:var(--text); flex:1; }
+    .a-badge { font-size:10px; font-weight:800; letter-spacing:.06em; color:var(--primary); background:rgba(0,102,255,.1); border-radius:100px; padding:2px 9px; }
+    .a-body { font-size:14px; line-height:1.8; color:var(--text-sub); white-space:pre-wrap; word-break:break-word; }
+    .a-body strong { color:var(--text); font-weight:600; }
+
+    .a-card.warn { border-color:rgba(245,158,11,.22); }
+    .a-card.warn .a-title { color:var(--warning); }
+    .a-card.warn .a-badge { color:var(--warning); background:rgba(245,158,11,.1); }
+
+    .a-card.script { border-color:rgba(16,185,129,.22); }
+    .a-card.script .a-title { color:var(--success); }
+    .a-card.script .a-badge { color:var(--success); background:rgba(16,185,129,.1); }
+
+    .a-card.summary { background:linear-gradient(135deg,rgba(0,102,255,.1),rgba(0,212,255,.05)); border-color:rgba(0,102,255,.3); }
+    .a-card.summary .a-title { color:var(--accent); }
+    .a-card.summary .a-badge { color:var(--accent); background:rgba(0,212,255,.1); }
+    .a-card.summary .a-body { font-size:15px; font-weight:600; color:var(--text); text-align:center; }
+
+    /* ── Action buttons ── */
+    .action-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+    .btn-action { padding:14px 10px; border-radius:12px; font-family:'Inter',sans-serif; font-size:13px; font-weight:600; cursor:pointer; transition:transform .2s,box-shadow .2s; border:none; }
+    .btn-copy { background:linear-gradient(135deg,var(--primary),var(--accent)); color:#fff; box-shadow:0 4px 18px rgba(0,102,255,.35); }
+    .btn-copy:hover  { transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,102,255,.55); }
+    .btn-pdf  { background:rgba(16,185,129,.15); border:1px solid rgba(16,185,129,.3); color:#34D399; }
+    .btn-pdf:hover   { transform:translateY(-2px); background:rgba(16,185,129,.25); }
+    .btn-reset{ background:transparent; border:1px solid var(--border); color:var(--text-sub); }
+    .btn-reset:hover { border-color:rgba(148,163,184,.3); color:var(--text); transform:translateY(-2px); }
+
+    /* ── History panel ── */
+    .history-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); backdrop-filter:blur(3px); z-index:300; }
+    .history-overlay.show { display:block; animation:fadeIn .25s; }
+    .history-panel { position:fixed; top:0; right:-360px; width:340px; max-width:90vw; height:100vh; background:var(--card-bg); border-left:1px solid var(--border); z-index:301; display:flex; flex-direction:column; transition:right .3s cubic-bezier(.4,0,.2,1); overflow:hidden; }
+    .history-panel.open { right:0; }
+    .history-head { padding:20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+    .history-head-title { font-size:15px; font-weight:700; }
+    .btn-close-hist { background:none; border:none; color:var(--text-sub); font-size:20px; cursor:pointer; padding:4px; line-height:1; }
+    .history-list { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; }
+    .history-empty { text-align:center; color:var(--text-sub); font-size:13px; padding:40px 20px; }
+    .history-item { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; cursor:pointer; transition:all .2s; }
+    .history-item:hover { border-color:rgba(0,102,255,.3); }
+    .history-item-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .history-item-name { font-size:14px; font-weight:700; }
+    .history-item-time { font-size:11px; color:var(--text-sub); }
+    .history-item-meta { font-size:12px; color:var(--text-sub); display:flex; gap:8px; flex-wrap:wrap; }
+    .history-item-tag { background:rgba(0,102,255,.1); border-radius:6px; padding:2px 8px; color:var(--accent); font-size:11px; }
+
+    /* ── Footer ── */
+    footer { text-align:center; padding:32px 0 0; font-size:12px; color:rgba(148,163,184,.28); }
+
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+    /* ── Responsive ── */
+    @media (max-width:520px) {
+      header h1 { font-size:24px; }
+      .header-btns { top:auto; right:0; bottom:-56px; }
+      .date-row { grid-template-columns:1fr 1fr; }
+      .date-row .sel-wrap:first-child { grid-column:1/-1; }
+      .action-row { grid-template-columns:1fr; }
+      .card { padding:18px; }
+    }
+
+    /* ── Print styles ── */
+    @media print {
+      body { background:white !important; color:#111 !important; }
+      body::before { display:none; }
+      #loginScreen { display:none !important; }
+      .no-print, header, .form-section, .action-row,
+      #loadingOverlay, .history-overlay, .history-panel, .meta-badges,
+      footer { display:none !important; }
+      .container { max-width:100%; padding:0 16px; }
+      #resultsSection { display:block !important; animation:none !important; }
+      .card { background:white !important; box-shadow:none !important; border:1px solid #ddd !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+      .animal-hero::before { display:none; }
+      .animal-glow { box-shadow:none !important; animation:none !important; border:2px solid #ddd; }
+      .hero-animal, .hero-subtype, .hero-customer { color:#111 !important; -webkit-text-fill-color:#111 !important; }
+      .a-body { color:#333 !important; white-space:pre-wrap; }
+      .a-title { color:#111 !important; }
+      .a-badge { color:#0066FF !important; }
+      .a-card.summary { background:#f0f4ff !important; }
+      .a-card.summary .a-body { color:#111 !important; }
+      .mbti-pill { color:#0066FF !important; border:1px solid #0066FF !important; }
+      .mbti-trait { color:#555 !important; }
+      .analysis-stack { gap:12px; }
+      .a-card { animation:none !important; break-inside:avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     LOGIN SCREEN
+════════════════════════════════════════════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">Sales Analyzer</div>
+    <h1 class="login-title">顧客分析AI</h1>
+    <p class="login-sub">契約を、科学する。</p>
+    <label class="login-label" for="passwordInput">パスワード</label>
+    <input type="password" id="passwordInput" class="login-input" placeholder="社内パスワードを入力" autocomplete="current-password">
+    <button class="btn-login" id="loginBtn" onclick="doLogin()">ログイン</button>
+    <div class="login-error" id="loginError">パスワードが違います。再度お試しください。</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════════ -->
+<div id="mainApp">
+<div class="container">
+
+  <!-- ─── Header ─── -->
+  <header>
+    <div class="logo-pill">Sales Analyzer</div>
+    <h1>顧客分析AI</h1>
+    <p class="tagline">契約を、科学する。</p>
+    <div class="header-btns no-print">
+      <button class="btn-history" onclick="openHistory()">
+        📋 履歴<span class="history-badge" id="historyBadge"></span>
+      </button>
+      <button class="btn-logout" onclick="doLogout()">ログアウト</button>
+    </div>
+  </header>
+
+  <!-- ─── Form ─── -->
+  <div class="form-section no-print">
+    <div class="card">
+      <p class="card-heading">顧客情報を入力</p>
+      <p class="card-sub">生年月日・MBTIから7セクションの営業戦略を生成します</p>
+
+      <div class="form-group">
+        <label class="form-label" for="customerName">顧客名<span class="label-opt">任意</span></label>
+        <input type="text" id="customerName" class="input-field" placeholder="例：山田 太郎 様">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">顧客の生年月日</label>
+        <div class="date-row">
+          <div class="sel-wrap"><select id="birthYear"><option value="">年</option></select></div>
+          <div class="sel-wrap"><select id="birthMonth"><option value="">月</option></select></div>
+          <div class="sel-wrap"><select id="birthDay"><option value="">日</option></select></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="mbtiSelect">顧客のMBTIタイプ<span class="label-opt">任意</span></label>
+        <div class="sel-wrap">
+          <select id="mbtiSelect">
+            <option value="">わからない / スキップ</option>
+            <optgroup label="アナリスト型">
+              <option value="INTJ">INTJ（建築家）</option>
+              <option value="INTP">INTP（論理学者）</option>
+              <option value="ENTJ">ENTJ（指揮官）</option>
+              <option value="ENTP">ENTP（討論者）</option>
+            </optgroup>
+            <optgroup label="外交官型">
+              <option value="INFJ">INFJ（提唱者）</option>
+              <option value="INFP">INFP（仲介者）</option>
+              <option value="ENFJ">ENFJ（主人公）</option>
+              <option value="ENFP">ENFP（運動家）</option>
+            </optgroup>
+            <optgroup label="番人型">
+              <option value="ISTJ">ISTJ（管理者）</option>
+              <option value="ISFJ">ISFJ（擁護者）</option>
+              <option value="ESTJ">ESTJ（幹部）</option>
+              <option value="ESFJ">ESFJ（領事）</option>
+            </optgroup>
+            <optgroup label="探検家型">
+              <option value="ISTP">ISTP（巨匠）</option>
+              <option value="ISFP">ISFP（冒険家）</option>
+              <option value="ESTP">ESTP（起業家）</option>
+              <option value="ESFP">ESFP（エンターテイナー）</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+      <p class="form-section-title">あなた（営業担当）の情報</p>
+
+      <div class="form-group">
+        <label class="form-label">あなたの生年月日<span class="label-opt">年齢差分析に使用</span></label>
+        <div class="date-row">
+          <div class="sel-wrap"><select id="repYear"><option value="">年</option></select></div>
+          <div class="sel-wrap"><select id="repMonth"><option value="">月</option></select></div>
+          <div class="sel-wrap"><select id="repDay"><option value="">日</option></select></div>
+        </div>
+      </div>
+
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyze()">⚡ 7項目で分析する</button>
+
+      <div class="error-toast" id="errorToast">
+        <span>⚠</span>
+        <span class="error-msg" id="errorMsg"></span>
+        <button class="btn-retry" id="retryBtn" onclick="retryAnalyze()" style="display:none">再試行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Results ─── -->
+  <div id="resultsSection">
+
+    <div class="card animal-hero">
+      <div class="animal-glow" id="animalEmoji">🦁</div>
+      <p class="hero-customer" id="heroCustomer"></p>
+      <p class="hero-animal"   id="heroAnimal">ライオン</p>
+      <p class="hero-subtype"  id="heroSubtype">リーダータイプ</p>
+      <div class="mbti-row"    id="mbtiRow"></div>
+      <p class="mbti-trait"    id="mbtiTrait"></p>
+    </div>
+
+    <div class="meta-badges no-print" id="metaBadges"></div>
+
+    <div class="analysis-stack" id="analysisStack"></div>
+
+    <div class="action-row no-print">
+      <button class="btn-action btn-copy" id="copyBtn" onclick="copyReport()">📋 全文コピー</button>
+      <button class="btn-action btn-pdf"  onclick="savePDF()">📄 PDF保存</button>
+      <button class="btn-action btn-reset" onclick="resetForm()">↩ 新規分析</button>
+    </div>
+  </div>
+
+  <footer>Sales Analyzer — 7セクション AI分析 &nbsp;·&nbsp; 2025</footer>
+</div>
+</div>
+
+<!-- ─── History Panel ─── -->
+<div class="history-overlay no-print" id="historyOverlay" onclick="closeHistory()"></div>
+<div class="history-panel no-print" id="historyPanel">
+  <div class="history-head">
+    <span class="history-head-title">📋 分析履歴（最大3件）</span>
+    <button class="btn-close-hist" onclick="closeHistory()">✕</button>
+  </div>
+  <div class="history-list" id="historyList"></div>
+</div>
+
+<!-- ─── Loading ─── -->
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <p class="loading-msg" id="loadingMsg">顧客プロファイルを解析中...</p>
+</div>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════
+   動物占い算出ロジック（正式版）
+   ①年×月の基数 → ②基数+誕生日 → ③60超なら-60 → ④番号→動物
+══════════════════════════════════════════════ */
+function isLeap(y) { return (y%4===0&&y%100!==0)||y%400===0; }
+
+function getJanBase(year) {
+  const BY=1990, BV=2; let v=BV;
+  if(year>=BY){ for(let y=BY;y<year;y++){ v+=isLeap(y)?6:5; if(v>60)v-=60; } }
+  else         { for(let y=BY-1;y>=year;y--){ v-=isLeap(y)?6:5; if(v<=0)v+=60; } }
+  return v;
+}
+const OFF_NORM=[0,31,59,90,120,151,181,212,243,273,304,334];
+const OFF_LEAP=[0,31,60,91,121,152,182,213,244,274,305,335];
+
+const NUM_TO_ANIMAL=[
+  null,
+  'チーター','たぬき','猿','コアラ','黒ひょう','虎','チーター','たぬき','猿','コアラ',
+  'こじか','ゾウ','狼','ひつじ','猿','コアラ','こじか','ゾウ','狼','ひつじ',
+  'ペガサス','ペガサス','ひつじ','狼','狼','ひつじ','ペガサス','ペガサス','ひつじ','狼',
+  'ゾウ','こじか','コアラ','猿','ひつじ','狼','ゾウ','こじか','コアラ','猿',
+  'たぬき','チーター','虎','黒ひょう','コアラ','猿','たぬき','チーター','虎','黒ひょう',
+  'ライオン','ライオン','黒ひょう','虎','虎','黒ひょう','ライオン','ライオン','黒ひょう','虎',
+];
+const ANIMAL_INFO={
+  'チーター':{emoji:'🐆',desc:'瞬発力と行動力の塊'},
+  'たぬき':  {emoji:'🦝',desc:'社交的で知略に長ける'},
+  '猿':      {emoji:'🐒',desc:'好奇心旺盛で器用万能'},
+  'コアラ':  {emoji:'🐨',desc:'独自の世界観を持つ感受性派'},
+  '黒ひょう':{emoji:'🐈‍⬛',desc:'完璧主義の行動派'},
+  '虎':      {emoji:'🐯',desc:'勝負強く野心に燃える'},
+  'こじか':  {emoji:'🦌',desc:'純粋で繊細な感受性を持つ'},
+  'ゾウ':    {emoji:'🐘',desc:'記憶力と誠実さの象徴'},
+  '狼':      {emoji:'🐺',desc:'孤高の戦略家'},
+  'ひつじ':  {emoji:'🐑',desc:'共感力が高く調和を重んじる'},
+  'ペガサス':{emoji:'🦄',desc:'理想を追い続ける夢想家'},
+  'ライオン':{emoji:'🦁',desc:'生まれつきのリーダー'},
+};
+const SUBTYPES=['リーダータイプ','サブリーダータイプ','自由人タイプ','調停者タイプ'];
+const ANIMAL_MBTI={
+  'チーター':{types:['ESTP','ISTP'],trait:'行動派 / 現実主義'},
+  'たぬき':  {types:['ENTP','INTP'],trait:'アイデア豊富 / 論理派'},
+  '猿':      {types:['ENFP','ENTP'],trait:'社交的 / 好奇心旺盛'},
+  'コアラ':  {types:['INFP','ISFP'],trait:'感受性豊か / 独自路線'},
+  '黒ひょう':{types:['ISTJ','ESTJ'],trait:'几帳面 / 責任感強い'},
+  '虎':      {types:['ESTP','ENTJ'],trait:'競争心強い / 積極的'},
+  'こじか':  {types:['ISFJ','INFJ'],trait:'純粋 / 繊細な共感力'},
+  'ゾウ':    {types:['ISFJ','ESFJ'],trait:'誠実 / 安定志向'},
+  '狼':      {types:['INTJ','INTP'],trait:'独立心強い / 戦略家'},
+  'ひつじ':  {types:['INFJ','ENFJ'],trait:'共感力高い / 理想主義'},
+  'ペガサス':{types:['INFJ','INTJ'],trait:'直感的 / ビジョン型'},
+  'ライオン':{types:['ENTJ','ESTJ'],trait:'リーダー気質 / 決断力'},
+};
+
+function calcAnimal(year,month,day){
+  const jan=getJanBase(year);
+  const off=(isLeap(year)?OFF_LEAP:OFF_NORM)[month-1];
+  const base=((jan+off-1)%60)+1;
+  let n=base+day; if(n>60)n-=60;
+  return {animalName:NUM_TO_ANIMAL[n], num:n, subIdx:(day-1)%4};
+}
+
+/* ══════════════════════════════════════════════
+   SECTION META
+══════════════════════════════════════════════ */
+const SECTION_META=[
+  {icon:'🧠',title:'総合性格プロファイル',    cls:''},
+  {icon:'🎯',title:'営業クロージングトーク',  cls:'script'},
+  {icon:'📅',title:'年齢差別の営業アプローチ',cls:''},
+  {icon:'🤝',title:'アイスブレイク集',        cls:''},
+  {icon:'💥',title:'心を揺さぶる言葉と行動',  cls:''},
+  {icon:'⚠️',title:'NGアプローチ＆地雷リスト',cls:'warn'},
+  {icon:'⚡',title:'攻略サマリー',            cls:'summary'},
+];
+
+/* ══════════════════════════════════════════════
+   INIT & SESSION CHECK
+══════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', async () => {
+  const res = await fetch('/api/session-check');
+  const { authenticated } = await res.json();
+  if (authenticated) {
+    showMainApp();
+  } else {
+    document.getElementById('loginScreen').classList.remove('hidden');
+  }
+
+  // Enter key on password field
+  document.getElementById('passwordInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+});
+
+function showMainApp() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.add('show');
+  populateSelects();
+  updateHistoryBadge();
+  restoreRepDate();
+}
+
+/* ══════════════════════════════════════════════
+   LOGIN / LOGOUT
+══════════════════════════════════════════════ */
+async function doLogin() {
+  const btn = document.getElementById('loginBtn');
+  const pw  = document.getElementById('passwordInput').value;
+  if (!pw) return;
+
+  btn.disabled = true;
+  btn.textContent = '確認中...';
+  document.getElementById('loginError').classList.remove('show');
+
+  try {
+    const res = await fetch('/api/login', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ password: pw }),
+    });
+    if (res.ok) {
+      showMainApp();
+    } else {
+      document.getElementById('loginError').classList.add('show');
+      document.getElementById('passwordInput').value = '';
+      document.getElementById('passwordInput').focus();
+    }
+  } catch {
+    document.getElementById('loginError').textContent = 'ネットワークエラーが発生しました。';
+    document.getElementById('loginError').classList.add('show');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ログイン';
+  }
+}
+
+async function doLogout() {
+  await fetch('/api/logout', { method: 'POST' });
+  location.reload();
+}
+
+/* ══════════════════════════════════════════════
+   POPULATE SELECTS
+══════════════════════════════════════════════ */
+function populateSelects(){
+  const cur=new Date().getFullYear();
+  const yr=document.getElementById('birthYear');
+  const ry=document.getElementById('repYear');
+  for(let y=cur-10;y>=1940;y--){
+    yr.innerHTML+=`<option value="${y}">${y}年</option>`;
+    ry.innerHTML+=`<option value="${y}">${y}年</option>`;
+  }
+  ['birthMonth','repMonth'].forEach(id=>{
+    const el=document.getElementById(id);
+    for(let m=1;m<=12;m++) el.innerHTML+=`<option value="${m}">${m}月</option>`;
+  });
+  ['birthDay','repDay'].forEach(id=>{
+    const el=document.getElementById(id);
+    for(let d=1;d<=31;d++) el.innerHTML+=`<option value="${d}">${d}日</option>`;
+  });
+}
+
+/* ══════════════════════════════════════════════
+   AGE CALCULATION
+══════════════════════════════════════════════ */
+function calcAge(y,m,d){
+  const t=new Date(); let age=t.getFullYear()-y;
+  if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d)) age--;
+  return age;
+}
+
+function getAgeDiffInfo(cY,cM,cD,rY,rM,rD){
+  const diff=calcAge(rY,rM,rD)-calcAge(cY,cM,cD);
+  let badge,badgeCls,promptSnippet,pattern;
+  if(diff>2){
+    badge=`+${diff}歳 年上モード`; badgeCls='age-older';
+    promptSnippet=`顧客より${diff}歳年上`; pattern='自分が年上の場合';
+  } else if(diff<-2){
+    badge=`${diff}歳 年下モード`; badgeCls='age-younger';
+    promptSnippet=`顧客より${Math.abs(diff)}歳年下`; pattern='自分が年下の場合';
+  } else {
+    badge=`同世代モード（差${diff}歳）`; badgeCls='age-same';
+    promptSnippet=`顧客と同世代（差${Math.abs(diff)}歳）`; pattern='同い年・近い年齢（±2歳）の場合';
+  }
+  return {diff,badge,badgeCls,promptSnippet,pattern};
+}
+
+/* ══════════════════════════════════════════════
+   LOADING
+══════════════════════════════════════════════ */
+const LOAD_MSGS=[
+  '顧客プロファイルを解析中...',
+  '動物タイプと性格傾向を照合中...',
+  '7つの営業戦略を策定中...',
+  'クロージングトークを生成中...',
+  '分析レポートをまとめています...',
+];
+let _loadTimer=null;
+function showLoading(){
+  let i=0;
+  document.getElementById('loadingMsg').textContent=LOAD_MSGS[0];
+  _loadTimer=setInterval(()=>{i=(i+1)%LOAD_MSGS.length; document.getElementById('loadingMsg').textContent=LOAD_MSGS[i];},2000);
+  document.getElementById('loadingOverlay').classList.add('show');
+  document.getElementById('analyzeBtn').disabled=true;
+}
+function hideLoading(){
+  clearInterval(_loadTimer);
+  document.getElementById('loadingOverlay').classList.remove('show');
+  document.getElementById('analyzeBtn').disabled=false;
+}
+
+/* ══════════════════════════════════════════════
+   ERROR
+══════════════════════════════════════════════ */
+function showError(msg,showRetry=false){
+  document.getElementById('errorMsg').textContent=msg;
+  document.getElementById('retryBtn').style.display=showRetry?'':'none';
+  document.getElementById('errorToast').classList.add('show');
+}
+function hideError(){ document.getElementById('errorToast').classList.remove('show'); }
+
+/* ══════════════════════════════════════════════
+   MAIN ANALYZE
+══════════════════════════════════════════════ */
+let _lastParams=null;
+
+async function analyze(){
+  const year =parseInt(document.getElementById('birthYear').value);
+  const month=parseInt(document.getElementById('birthMonth').value);
+  const day  =parseInt(document.getElementById('birthDay').value);
+  if(!year||!month||!day){ showError('顧客の生年月日をすべて選択してください。'); return; }
+
+  const name  =document.getElementById('customerName').value.trim();
+  const mbti  =document.getElementById('mbtiSelect').value;
+  const rYear =parseInt(document.getElementById('repYear').value)||0;
+  const rMonth=parseInt(document.getElementById('repMonth').value)||0;
+  const rDay  =parseInt(document.getElementById('repDay').value)||0;
+
+  _lastParams={year,month,day,name,mbti,rYear,rMonth,rDay};
+  hideError();
+  await doAnalyze(_lastParams);
+}
+
+async function retryAnalyze(){
+  if(!_lastParams){ showError('再試行できません。情報を再入力してください。'); return; }
+  hideError();
+  await doAnalyze(_lastParams);
+}
+
+async function doAnalyze(p){
+  showLoading();
+  try {
+    const {animalName,num,subIdx}=calcAnimal(p.year,p.month,p.day);
+    const info    =ANIMAL_INFO[animalName];
+    const subtype =SUBTYPES[subIdx];
+    const aMbti   =ANIMAL_MBTI[animalName];
+    const mbtiUsed=p.mbti || aMbti.types[0];
+    const hasRep  =p.rYear&&p.rMonth&&p.rDay;
+    const ageDiff =hasRep ? getAgeDiffInfo(p.year,p.month,p.day,p.rYear,p.rMonth,p.rDay) : null;
+
+    const birthdate=`${p.year}年${p.month}月${p.day}日`;
+    const repBirthdate=hasRep?`${p.rYear}年${p.rMonth}月${p.rDay}日`:'未入力';
+
+    const {system,user}=buildPrompt({
+      name:p.name, birthdate, animalName, num, subtype,
+      mbtiUsed, mbtiIsActual:!!p.mbti, ageDiff, repBirthdate,
+    });
+
+    const rawText=await callAPI(system,user);
+    const sections=parseSections(rawText);
+
+    renderResults({animalName,num,subtype,info,aMbti,mbtiUsed,mbtiIsActual:!!p.mbti},{ageDiff},sections,p.name);
+    saveHistory({
+      id:Date.now(),
+      ts:new Date().toLocaleString('ja-JP'),
+      customerName:p.name||'名前なし',
+      animalName, num, subtype,
+      mbti:mbtiUsed, ageBadge:ageDiff?.badge||'',
+      rawText,
+    });
+    updateHistoryBadge();
+    hideLoading();
+    document.getElementById('resultsSection').classList.add('show');
+    document.getElementById('resultsSection').scrollIntoView({behavior:'smooth',block:'start'});
+    saveRepDate(p.rYear,p.rMonth,p.rDay);
+  } catch(e){
+    hideLoading();
+    // セッション切れの場合はログイン画面へ
+    if(e.status===401){
+      alert('セッションが切れました。再度ログインしてください。');
+      location.reload();
+      return;
+    }
+    showError('エラー: '+e.message, true);
+  }
+}
+
+/* ══════════════════════════════════════════════
+   PROMPT BUILDER
+══════════════════════════════════════════════ */
+function buildPrompt({name,birthdate,animalName,num,subtype,mbtiUsed,mbtiIsActual,ageDiff,repBirthdate}){
+  const system=`あなたは10年以上の実績を持つトップ営業コーチです。
+動物占い・MBTI・心理学・NLPの知識を統合し、営業現場で即使える具体的なアドバイスを提供します。
+抽象論は不要。すべて実践的なセリフ・行動レベルで記述してください。
+各セクションは必ず①②③④⑤⑥⑦の記号で始め、日本語で出力してください。`;
+
+  const mbtiNote=mbtiIsActual
+    ?`MBTIタイプ: ${mbtiUsed}（本人申告）`
+    :`MBTIタイプ: ${mbtiUsed}（動物占いから推定 ※実測値なし）`;
+
+  const ageSection=ageDiff
+    ?`【営業担当プロフィール】\n生年月日: ${repBirthdate}\n年齢差: ${ageDiff.promptSnippet}`
+    :`【営業担当プロフィール】\n生年月日: 未入力（汎用的なアドバイスで対応）`;
+
+  const agePattern=ageDiff?.pattern||'汎用';
+
+  const user=`【顧客プロフィール】
+名前: ${name||'（名前なし）'}
+生年月日: ${birthdate}
+動物占い: ${animalName}（No.${num}・${subtype}）
+${mbtiNote}
+
+${ageSection}
+
+上記の情報をもとに、以下の7セクションを順番に出力してください。
+
+① 総合性格プロファイル
+この顧客の核となる価値観・行動原理、意思決定の癖（感情型/論理型）、人間関係パターン、営業対象として見た時の特徴を300文字以内で分析してください。
+
+② 営業クロージングトーク（3パターン）
+パターンA：論理・数字で攻めるトーク（実際のセリフ例を含む）
+パターンB：感情・共感で攻めるトーク（実際のセリフ例を含む）
+パターンC：希少性・限定感で攻めるトーク（実際のセリフ例を含む）
+
+③ 年齢差別の営業アプローチ（${agePattern}）
+・話し方・距離感のポイント
+・信頼構築のコツ
+・やってはいけないこと
+・最も刺さるアプローチ
+
+④ アイスブレイク集（5つ）
+5つの具体的な会話ネタ・質問例・話題を箇条書きで。
+
+⑤ 心を揺さぶる言葉と行動
+・刺さるキーワード TOP5
+・避けるべきNGワード TOP3
+・感情を動かす具体的行動（資料の見せ方・間の取り方など）
+・契約直前のシグナル3つ
+
+⑥ NGアプローチ＆地雷リスト
+・絶対やってはいけない言動5つ
+・この性格タイプが最も嫌う状況
+・失注しやすいパターンと回避策
+
+⑦ 攻略サマリー（3行以内）
+「この人は◯◯な人。◯◯で心を開く。クロージングは◯◯で攻める。」のフォーマットで。`;
+
+  return {system,user};
+}
+
+/* ══════════════════════════════════════════════
+   API CALL（サーバー経由）
+══════════════════════════════════════════════ */
+async function callAPI(system, user){
+  const res = await fetch('/api/analyze', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ system, user }),
+  });
+  if(res.status === 401){
+    const err = new Error('セッションが切れました。');
+    err.status = 401;
+    throw err;
+  }
+  if(res.status === 429){
+    const data = await res.json().catch(()=>({}));
+    throw new Error(data.error || 'リクエスト上限に達しました。しばらく時間をおいてください。');
+  }
+  if(!res.ok){
+    const data = await res.json().catch(()=>({}));
+    throw new Error(data.error || `サーバーエラー (HTTP ${res.status})`);
+  }
+  const data = await res.json();
+  return data.text;
+}
+
+/* ══════════════════════════════════════════════
+   PARSE SECTIONS
+══════════════════════════════════════════════ */
+function parseSections(text){
+  const markers=['①','②','③','④','⑤','⑥','⑦'];
+  const sections=[];
+  for(let i=0;i<markers.length;i++){
+    const s=text.indexOf(markers[i]);
+    const e=i<markers.length-1?text.indexOf(markers[i+1]):text.length;
+    sections.push(s!==-1?text.slice(s,e!==-1?e:text.length).trim():'（このセクションのデータがありません）');
+  }
+  return sections;
+}
+
+/* ══════════════════════════════════════════════
+   RENDER RESULTS
+══════════════════════════════════════════════ */
+function renderResults(animal,age,sections,name){
+  const {animalName,num,subtype,info,aMbti,mbtiUsed,mbtiIsActual}=animal;
+  const {ageDiff}=age;
+
+  document.getElementById('animalEmoji').textContent=info.emoji;
+  document.getElementById('heroCustomer').textContent=name?name+' 様':'';
+  document.getElementById('heroAnimal').textContent=animalName+'  （No.'+num+'）';
+  document.getElementById('heroSubtype').textContent=subtype+'  ·  '+info.desc;
+  document.getElementById('mbtiRow').innerHTML=
+    [mbtiUsed,...(mbtiIsActual?[]:(aMbti.types.filter(t=>t!==mbtiUsed)))]
+    .slice(0,2).map(t=>`<span class="mbti-pill">${t}</span>`).join('');
+  document.getElementById('mbtiTrait').textContent=
+    mbtiIsActual?`MBTI: ${mbtiUsed}（本人申告）`:aMbti.trait;
+
+  const mb=document.getElementById('metaBadges');
+  mb.innerHTML='';
+  if(ageDiff){
+    const b=document.createElement('span');
+    b.className=`meta-badge ${ageDiff.badgeCls}`;
+    b.textContent=ageDiff.badge;
+    mb.appendChild(b);
+  }
+  if(!mbtiIsActual){
+    const b=document.createElement('span');
+    b.className='meta-badge mbti-skip';
+    b.textContent='MBTIは動物占いから推定';
+    mb.appendChild(b);
+  }
+
+  const stack=document.getElementById('analysisStack');
+  stack.innerHTML='';
+  sections.forEach((content,i)=>{
+    const m=SECTION_META[i]||{icon:'📄',title:'セクション'+(i+1),cls:''};
+    const div=document.createElement('div');
+    div.className=`card a-card ${m.cls}`;
+    div.style.animationDelay=`${i*0.06+0.05}s`;
+    div.innerHTML=`
+      <div class="a-card-head">
+        <span class="a-icon">${m.icon}</span>
+        <span class="a-title">${m.title}</span>
+        <span class="a-badge">0${i+1}</span>
+      </div>
+      <div class="a-body">${mdToHtml(content)}</div>`;
+    stack.appendChild(div);
+  });
+
+  window._reportText=
+    (name?`【顧客】${name}\n`:'')+
+    `【動物タイプ】${animalName}（No.${num}・${subtype}）\n`+
+    `【MBTI】${mbtiUsed}${mbtiIsActual?' (本人申告)':' (推定)'}\n`+
+    (ageDiff?`【年齢差】${ageDiff.badge}\n`:'')+
+    `\n`+sections.join('\n\n');
+}
+
+function mdToHtml(t){
+  let h=esc(t);
+  h=h.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+  h=h.replace(/^[・•\-]\s+(.+)$/gm,'<span style="display:block;padding-left:14px;position:relative"><span style="position:absolute;left:0;color:var(--accent);font-size:11px;top:3px">▸</span>$1</span>');
+  h=h.replace(/\n/g,'<br>');
+  return h;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ══════════════════════════════════════════════
+   HISTORY
+══════════════════════════════════════════════ */
+const HIST_KEY='sa_history';
+const MAX_HIST=3;
+
+function saveHistory(item){
+  const h=getHistory();
+  h.unshift(item);
+  if(h.length>MAX_HIST) h.pop();
+  try{ localStorage.setItem(HIST_KEY,JSON.stringify(h)); }catch{}
+}
+function getHistory(){
+  try{ return JSON.parse(localStorage.getItem(HIST_KEY))||[]; }catch{ return []; }
+}
+function updateHistoryBadge(){
+  const n=getHistory().length;
+  const b=document.getElementById('historyBadge');
+  b.textContent=n; b.className='history-badge'+(n>0?' show':'');
+}
+function openHistory(){
+  renderHistoryList();
+  document.getElementById('historyPanel').classList.add('open');
+  document.getElementById('historyOverlay').classList.add('show');
+}
+function closeHistory(){
+  document.getElementById('historyPanel').classList.remove('open');
+  document.getElementById('historyOverlay').classList.remove('show');
+}
+function renderHistoryList(){
+  const list=document.getElementById('historyList');
+  const hist=getHistory();
+  if(!hist.length){
+    list.innerHTML='<p class="history-empty">まだ分析履歴がありません</p>';
+    return;
+  }
+  list.innerHTML='';
+  hist.forEach(item=>{
+    const div=document.createElement('div');
+    div.className='history-item';
+    div.innerHTML=`
+      <div class="history-item-head">
+        <span class="history-item-name">${esc(item.customerName)}</span>
+        <span class="history-item-time">${item.ts}</span>
+      </div>
+      <div class="history-item-meta">
+        <span class="history-item-tag">${item.animalName} No.${item.num}</span>
+        <span class="history-item-tag">${item.mbti}</span>
+        ${item.ageBadge?`<span class="history-item-tag">${item.ageBadge}</span>`:''}
+      </div>`;
+    div.onclick=()=>loadHistoryItem(item);
+    list.appendChild(div);
+  });
+}
+function loadHistoryItem(item){
+  closeHistory();
+  const sections=parseSections(item.rawText);
+  const info=ANIMAL_INFO[item.animalName]||{emoji:'🐾',desc:''};
+  const aMbti=ANIMAL_MBTI[item.animalName]||{types:[item.mbti],trait:''};
+  renderResults(
+    {animalName:item.animalName,num:item.num,subtype:item.subtype,info,aMbti,mbtiUsed:item.mbti,mbtiIsActual:false},
+    {ageDiff:item.ageBadge?{badge:item.ageBadge,badgeCls:'age-older',promptSnippet:''}:null},
+    sections,
+    item.customerName==='名前なし'?'':item.customerName
+  );
+  window._reportText=item.rawText;
+  document.getElementById('resultsSection').classList.add('show');
+  document.getElementById('resultsSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ══════════════════════════════════════════════
+   ACTIONS
+══════════════════════════════════════════════ */
+async function copyReport(){
+  const btn=document.getElementById('copyBtn');
+  try{
+    await navigator.clipboard.writeText(window._reportText||'');
+    btn.textContent='✓ コピー完了！';
+    btn.style.background='linear-gradient(135deg,#10B981,#059669)';
+    setTimeout(()=>{ btn.textContent='📋 全文コピー'; btn.style.background=''; },1600);
+  } catch{ showError('コピーに失敗しました。'); }
+}
+
+function savePDF(){ window.print(); }
+
+function resetForm(){
+  document.getElementById('resultsSection').classList.remove('show');
+  document.getElementById('customerName').value='';
+  document.getElementById('mbtiSelect').value='';
+  ['birthYear','birthMonth','birthDay'].forEach(id=>{ document.getElementById(id).value=''; });
+  hideError();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function saveRepDate(y,m,d){
+  if(y&&m&&d) localStorage.setItem('sa_rep_date',JSON.stringify({y,m,d}));
+}
+function restoreRepDate(){
+  try{
+    const s=localStorage.getItem('sa_rep_date');
+    if(!s) return;
+    const {y,m,d}=JSON.parse(s);
+    document.getElementById('repYear').value=y;
+    document.getElementById('repMonth').value=m;
+    document.getElementById('repDay').value=d;
+  }catch{}
+}
+</script>
+</body>
+</html>

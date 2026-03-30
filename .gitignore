@@ -1,0 +1,16 @@
+# 環境変数・秘密情報
+.env
+
+# ログ
+logs/
+
+# Node modules
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# エディタ
+.vscode/
+.idea/
